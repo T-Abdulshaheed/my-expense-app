@@ -1,0 +1,20 @@
+{
+  "name": "خەرجییەکانم - My Expense",
+  "short_name": "خەرجییەکانم",
+  "description": "بەڕێوەبردنی خەرجی، داهات، بودجە و جوزدانەکان لەگەڵ هاوکاتکردنی Google Drive و Firebase",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F7F8FA",
+  "theme_color": "#0f766e",
+  "dir": "rtl",
+  "lang": "ckb",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
