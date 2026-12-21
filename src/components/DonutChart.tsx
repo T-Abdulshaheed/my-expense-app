@@ -33,7 +33,6 @@ export const DonutChart: React.FC<Props> = ({
   const circumference = 2 * Math.PI * radius;
 
   const activeSlice = slices.find((s) => s.id === activeId);
-
   let cumulativePercent = 0;
 
   return (

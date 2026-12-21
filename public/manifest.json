@@ -1,7 +1,7 @@
 {
   "name": "خەرجییەکانم - My Expense",
   "short_name": "خەرجییەکانم",
-  "description": "بەڕێوەبردنی خەرجی، داهات، بودجە و جوزدانەکان لەگەڵ هاوکاتکردنی Google Drive و Firebase",
+  "description": "بەڕێوەبردنی خەرجی، داهات، بودجە، جوزدان و قەرزەکان لەگەڵ ڕاپۆرتی چاپکردن و هاوکاتکردنی Google Drive و Firebase",
   "start_url": "/",
   "display": "standalone",
   "orientation": "any",

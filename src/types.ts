@@ -2,7 +2,7 @@ export type Language = 'ckb' | 'ar' | 'en';
 export type Currency = 'IQD' | 'USD';
 export type TransactionType = 'expense' | 'income' | 'transfer';
 export type PeriodType = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'custom';
-export type TabType = 'home' | 'transactions' | 'analytics' | 'budgets' | 'settings';
+export type TabType = 'home' | 'transactions' | 'analytics' | 'budgets' | 'debts' | 'settings';
 
 export interface Category {
   id: string;
@@ -37,6 +37,19 @@ export interface Budget {
   monthlyLimit: number;
 }
 
+export interface DebtItem {
+  id: string;
+  type: 'owed_to_me' | 'i_owe'; // owed_to_me = قەرزی لام (خەڵک بۆم قەرزدارە), i_owe = قەرزی سەرم (من قەرزدارم)
+  personName: string;
+  phone?: string;
+  amount: number; // In IQD base
+  paidAmount: number; // In IQD base
+  date: string; // YYYY-MM-DD
+  dueDate?: string; // YYYY-MM-DD
+  note: string;
+  isSettled: boolean;
+}
+
 export interface RecurringRule {
   id: string;
   title: string;
@@ -63,6 +76,7 @@ export interface AppData {
   categories: Category[];
   wallets: Wallet[];
   budgets: Budget[];
+  debts: DebtItem[];
   recurring: RecurringRule[];
   settings: AppSettings;
   updatedAt: string;

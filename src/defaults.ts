@@ -88,6 +88,20 @@ export const INITIAL_APP_DATA: AppData = {
     { categoryId: 'groceries', monthlyLimit: 350000 },
     { categoryId: 'transport', monthlyLimit: 150000 },
   ],
+  debts: [
+    {
+      id: 'debt-demo-1',
+      type: 'owed_to_me',
+      personName: 'ئارام عەلی',
+      phone: '07501234567',
+      amount: 150000,
+      paidAmount: 50000,
+      date: daysAgoIso(5, 11).slice(0, 10),
+      dueDate: daysAgoIso(-10, 11).slice(0, 10),
+      note: 'قەرزی کاتی',
+      isSettled: false,
+    },
+  ],
   recurring: [
     {
       id: 'rec-demo-1',

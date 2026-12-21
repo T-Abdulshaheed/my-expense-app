@@ -1,4 +1,5 @@
 import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
+import { getAnalytics, isSupported } from 'firebase/analytics';
 import {
   getAuth,
   Auth,
@@ -20,13 +21,15 @@ import {
 } from 'firebase/firestore';
 import { AppData } from '../types';
 
+// Your web app's Firebase configuration (supports .env overrides if provided)
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || '',
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || '',
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || '',
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || '',
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '',
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || '',
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyCVMLYIKUJH0GUmf-IdRHDcY0iGOirMUno",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "my-expense-app-cac21.firebaseapp.com",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "my-expense-app-cac21",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "my-expense-app-cac21.firebasestorage.app",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "681743331084",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:681743331084:web:9c31f34812f79a4201a329",
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-JZWZR3DLQZ",
 };
 
 export const isFirebaseConfigured = Boolean(
@@ -43,6 +46,11 @@ if (isFirebaseConfigured) {
   app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
   auth = getAuth(app);
   db = getFirestore(app);
+  isSupported()
+    .then((supported) => {
+      if (supported && app) getAnalytics(app);
+    })
+    .catch(() => {});
 }
 
 export function subscribeToAuth(callback: (user: User | null) => void): () => void {

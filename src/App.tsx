@@ -28,11 +28,16 @@ import {
   ChevronRight,
   CheckCircle2,
   HardDrive,
+  HandCoins,
+  Printer,
+  Phone,
+  Check,
 } from 'lucide-react';
 import {
   AppData,
   Budget,
   Category,
+  DebtItem,
   PeriodType,
   RecurringRule,
   TabType,
@@ -71,6 +76,7 @@ import { BarChart } from './components/BarChart';
 import { TransactionModal } from './components/TransactionModal';
 import { AuthModal } from './components/AuthModal';
 import { PinLockScreen } from './components/PinLockScreen';
+import { PrintableReportModal } from './components/PrintableReportModal';
 
 const STORAGE_KEY = 'my_expense_app_data_v1';
 const USER_STORAGE_KEY = 'my_expense_local_user_v1';
@@ -89,6 +95,7 @@ export default function App() {
         return {
           ...INITIAL_APP_DATA,
           ...parsed,
+          debts: Array.isArray(parsed.debts) ? parsed.debts : INITIAL_APP_DATA.debts,
           settings: { ...INITIAL_APP_DATA.settings, ...(parsed.settings || {}) },
         };
       }
@@ -106,6 +113,7 @@ export default function App() {
   const [txModalOpen, setTxModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [modalInitialType, setModalInitialType] = useState<TransactionType>('expense');
+  const [reportModalOpen, setReportModalOpen] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | TransactionType>('all');
@@ -128,6 +136,18 @@ export default function App() {
   const [budgetAmount, setBudgetAmount] = useState('');
   const [showBudgetForm, setShowBudgetForm] = useState(false);
 
+  // Debts state
+  const [debtFilter, setDebtFilter] = useState<'all' | 'owed_to_me' | 'i_owe'>('all');
+  const [showDebtForm, setShowDebtForm] = useState(false);
+  const [debtType, setDebtType] = useState<'owed_to_me' | 'i_owe'>('owed_to_me');
+  const [debtPerson, setDebtPerson] = useState('');
+  const [debtPhone, setDebtPhone] = useState('');
+  const [debtAmount, setDebtAmount] = useState('');
+  const [debtPaid, setDebtPaid] = useState('');
+  const [debtDue, setDebtDue] = useState('');
+  const [debtNote, setDebtNote] = useState('');
+
+  // Recurring form
   const [recTitle, setRecTitle] = useState('');
   const [recAmount, setRecAmount] = useState('');
   const [recCatId, setRecCatId] = useState('bills');
@@ -216,6 +236,7 @@ export default function App() {
             setData((prev) => ({
               ...prev,
               ...cloudData,
+              debts: Array.isArray(cloudData.debts) ? cloudData.debts : prev.debts,
               settings: { ...prev.settings, ...(cloudData.settings || {}) },
             }));
           }
@@ -391,6 +412,29 @@ export default function App() {
     return map;
   }, [data.transactions]);
 
+  // Debt totals
+  const totalOwedToMe = useMemo(
+    () =>
+      (data.debts || [])
+        .filter((d) => d.type === 'owed_to_me' && !d.isSettled)
+        .reduce((s, d) => s + Math.max(0, d.amount - d.paidAmount), 0),
+    [data.debts]
+  );
+
+  const totalIOwe = useMemo(
+    () =>
+      (data.debts || [])
+        .filter((d) => d.type === 'i_owe' && !d.isSettled)
+        .reduce((s, d) => s + Math.max(0, d.amount - d.paidAmount), 0),
+    [data.debts]
+  );
+
+  const filteredDebts = useMemo(() => {
+    return (data.debts || []).filter((d) =>
+      debtFilter === 'all' ? true : d.type === debtFilter
+    );
+  }, [data.debts, debtFilter]);
+
   const calendarDays = useMemo(() => {
     const year = calMonth.getFullYear();
     const month = calMonth.getMonth();
@@ -483,6 +527,62 @@ export default function App() {
     setBudgetAmount('');
     setShowBudgetForm(false);
     showToast(t(lang, 'savedSuccess'));
+  };
+
+  const handleAddDebt = (e: React.FormEvent) => {
+    e.preventDefault();
+    const amtIqd = inputToIqd(Number(debtAmount) || 0, currency, exchangeRate);
+    const paidIqd = inputToIqd(Number(debtPaid) || 0, currency, exchangeRate);
+    if (!debtPerson.trim() || amtIqd <= 0) return;
+    const newItem: DebtItem = {
+      id: generateId('debt'),
+      type: debtType,
+      personName: debtPerson.trim(),
+      phone: debtPhone.trim() || undefined,
+      amount: amtIqd,
+      paidAmount: Math.min(amtIqd, Math.max(0, paidIqd)),
+      date: new Date().toISOString().slice(0, 10),
+      dueDate: debtDue || undefined,
+      note: debtNote.trim(),
+      isSettled: paidIqd >= amtIqd,
+    };
+    setData((prev) => ({
+      ...prev,
+      debts: [newItem, ...(prev.debts || [])],
+      updatedAt: new Date().toISOString(),
+    }));
+    setDebtPerson('');
+    setDebtPhone('');
+    setDebtAmount('');
+    setDebtPaid('');
+    setDebtDue('');
+    setDebtNote('');
+    setShowDebtForm(false);
+    showToast(t(lang, 'savedSuccess'));
+  };
+
+  const handleToggleDebtSettled = (id: string) => {
+    setData((prev) => ({
+      ...prev,
+      debts: (prev.debts || []).map((d) =>
+        d.id === id
+          ? {
+              ...d,
+              isSettled: !d.isSettled,
+              paidAmount: !d.isSettled ? d.amount : d.paidAmount,
+            }
+          : d
+      ),
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
+  const handleDeleteDebt = (id: string) => {
+    setData((prev) => ({
+      ...prev,
+      debts: (prev.debts || []).filter((d) => d.id !== id),
+      updatedAt: new Date().toISOString(),
+    }));
   };
 
   const handleAddRecurring = (e: React.FormEvent) => {
@@ -584,7 +684,11 @@ export default function App() {
     try {
       const restored = await restoreDataFromGoogleDrive(driveToken);
       if (restored && restored.transactions) {
-        setData(restored);
+        setData({
+          ...INITIAL_APP_DATA,
+          ...restored,
+          debts: Array.isArray(restored.debts) ? restored.debts : [],
+        });
         showToast(t(lang, 'savedSuccess'));
       } else {
         showToast('No backup file found on Google Drive yet.');
@@ -621,7 +725,11 @@ export default function App() {
       try {
         const parsed = JSON.parse(String(reader.result)) as AppData;
         if (Array.isArray(parsed.transactions)) {
-          setData(parsed);
+          setData({
+            ...INITIAL_APP_DATA,
+            ...parsed,
+            debts: Array.isArray(parsed.debts) ? parsed.debts : [],
+          });
           showToast(t(lang, 'savedSuccess'));
         }
       } catch {
@@ -705,13 +813,14 @@ export default function App() {
     { id: 'home', label: t(lang, 'home'), icon: Home },
     { id: 'transactions', label: t(lang, 'transactions'), icon: ListOrdered },
     { id: 'analytics', label: t(lang, 'analytics'), icon: PieChart },
+    { id: 'debts', label: t(lang, 'debts'), icon: HandCoins },
     { id: 'budgets', label: t(lang, 'budgets'), icon: WalletIcon },
   ];
 
   return (
     <div className="min-h-screen bg-[#F7F8FA] dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex">
       {/* DESKTOP SIDEBAR */}
-      <aside className="hidden lg:flex flex-col w-72 shrink-0 bg-white dark:bg-slate-900 border-e border-slate-200/80 dark:border-slate-800 p-5 sticky top-0 h-screen">
+      <aside className="no-print hidden lg:flex flex-col w-72 shrink-0 bg-white dark:bg-slate-900 border-e border-slate-200/80 dark:border-slate-800 p-5 sticky top-0 h-screen">
         <div className="flex items-center gap-3 mb-7">
           <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-teal-600 to-teal-700 text-white flex items-center justify-center shadow-lg shadow-teal-600/20">
             <WalletIcon className="w-6 h-6" />
@@ -731,13 +840,13 @@ export default function App() {
             setModalInitialType('expense');
             setTxModalOpen(true);
           }}
-          className="w-full py-3 px-4 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-teal-600/20 active:scale-[0.98] transition mb-6"
+          className="w-full py-3 px-4 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-teal-600/20 active:scale-[0.98] transition mb-5"
         >
           <Plus className="w-5 h-5" />
           {t(lang, 'addTransaction')}
         </button>
 
-        <nav className="space-y-1.5 flex-1">
+        <nav className="space-y-1 flex-1 overflow-y-auto">
           {[...navItems, { id: 'settings' as TabType, label: t(lang, 'settings'), icon: Settings }].map(
             (item) => {
               const Icon = item.icon;
@@ -747,7 +856,7 @@ export default function App() {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold transition ${
+                  className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-2xl text-sm font-bold transition ${
                     active
                       ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300'
                       : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60'
@@ -760,6 +869,15 @@ export default function App() {
             }
           )}
         </nav>
+
+        <button
+          type="button"
+          onClick={() => setReportModalOpen(true)}
+          className="w-full mb-2.5 py-2.5 px-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center justify-center gap-2 hover:bg-slate-200/70 transition"
+        >
+          <Printer className="w-4 h-4 text-teal-600" />
+          {t(lang, 'printReport')}
+        </button>
 
         <button
           type="button"
@@ -818,7 +936,7 @@ export default function App() {
 
       {/* MAIN CONTENT */}
       <div className="flex-1 flex flex-col min-w-0 pb-24 lg:pb-8">
-        <header className="sticky top-0 z-30 bg-[#F7F8FA]/85 dark:bg-slate-950/85 backdrop-blur-md border-b border-slate-200/60 dark:border-slate-800/80 px-4 lg:px-8 py-3.5">
+        <header className="no-print sticky top-0 z-30 bg-[#F7F8FA]/85 dark:bg-slate-950/85 backdrop-blur-md border-b border-slate-200/60 dark:border-slate-800/80 px-4 lg:px-8 py-3.5">
           <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <div className="lg:hidden w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm">
@@ -832,6 +950,8 @@ export default function App() {
                     ? t(lang, 'transactions')
                     : activeTab === 'analytics'
                     ? t(lang, 'analytics')
+                    : activeTab === 'debts'
+                    ? t(lang, 'debts')
                     : activeTab === 'budgets'
                     ? t(lang, 'budgets')
                     : t(lang, 'settings')}
@@ -845,6 +965,14 @@ export default function App() {
             </div>
 
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setReportModalOpen(true)}
+                className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-teal-600 dark:text-teal-400 hover:border-teal-300 transition"
+                title={t(lang, 'printReport')}
+              >
+                <Printer className="w-4 h-4" />
+              </button>
               <button
                 type="button"
                 onClick={handleInstallClick}
@@ -884,24 +1012,34 @@ export default function App() {
           </div>
         </header>
 
-        <main className="flex-1 max-w-6xl w-full mx-auto px-4 lg:px-8 py-5 space-y-6">
+        <main className="no-print flex-1 max-w-6xl w-full mx-auto px-4 lg:px-8 py-5 space-y-6">
           {(activeTab === 'home' || activeTab === 'analytics') && (
             <div className="space-y-2.5">
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                {(['daily', 'weekly', 'monthly', 'yearly', 'custom'] as PeriodType[]).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setPeriod(p)}
-                    className={`px-3.5 py-2 rounded-2xl text-xs font-bold shrink-0 transition ${
-                      period === p
-                        ? 'bg-teal-600 text-white shadow-sm'
-                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800'
-                    }`}
-                  >
-                    {t(lang, p)}
-                  </button>
-                ))}
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                  {(['daily', 'weekly', 'monthly', 'yearly', 'custom'] as PeriodType[]).map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setPeriod(p)}
+                      className={`px-3.5 py-2 rounded-2xl text-xs font-bold shrink-0 transition ${
+                        period === p
+                          ? 'bg-teal-600 text-white shadow-sm'
+                          : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800'
+                      }`}
+                    >
+                      {t(lang, p)}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setReportModalOpen(true)}
+                  className="px-3.5 py-2 rounded-2xl bg-white dark:bg-slate-900 border border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300 text-xs font-bold flex items-center gap-1.5 hover:bg-teal-50 dark:hover:bg-teal-950/40 transition"
+                >
+                  <Printer className="w-4 h-4" />
+                  {t(lang, 'printReport')}
+                </button>
               </div>
 
               {period === 'custom' && (
@@ -1036,6 +1174,35 @@ export default function App() {
                       })}
                     </div>
                   )}
+                </div>
+              </div>
+
+              {/* Quick Debts Summary Banner */}
+              <div
+                onClick={() => setActiveTab('debts')}
+                className="cursor-pointer grid grid-cols-1 sm:grid-cols-2 gap-3.5"
+              >
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-4 flex items-center justify-between hover:border-emerald-300 transition">
+                  <div>
+                    <div className="text-xs font-bold text-slate-500">{t(lang, 'owedToMe')}</div>
+                    <div dir="ltr" className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5 text-start">
+                      {formatMoney(totalOwedToMe, currency, exchangeRate, lang)}
+                    </div>
+                  </div>
+                  <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 flex items-center justify-center">
+                    <HandCoins className="w-5 h-5" />
+                  </div>
+                </div>
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-4 flex items-center justify-between hover:border-rose-300 transition">
+                  <div>
+                    <div className="text-xs font-bold text-slate-500">{t(lang, 'iOwe')}</div>
+                    <div dir="ltr" className="text-lg font-extrabold text-rose-600 dark:text-rose-400 tabular-nums mt-0.5 text-start">
+                      {formatMoney(totalIOwe, currency, exchangeRate, lang)}
+                    </div>
+                  </div>
+                  <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 flex items-center justify-center">
+                    <HandCoins className="w-5 h-5" />
+                  </div>
                 </div>
               </div>
 
@@ -1340,7 +1507,281 @@ export default function App() {
             </div>
           )}
 
-          {/* TAB 4: BUDGETS & WALLETS */}
+          {/* TAB 4: DEBTS (قەرزەکان) */}
+          {activeTab === 'debts' && (
+            <div className="space-y-5">
+              {/* Summary KPIs */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div className="rounded-3xl bg-white dark:bg-slate-900 border border-emerald-100 dark:border-emerald-900/50 p-5 shadow-sm">
+                  <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                    {t(lang, 'owedToMe')}
+                  </div>
+                  <div dir="ltr" className="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums mt-1.5 text-start">
+                    {formatMoney(totalOwedToMe, currency, exchangeRate, lang)}
+                  </div>
+                </div>
+                <div className="rounded-3xl bg-white dark:bg-slate-900 border border-rose-100 dark:border-rose-900/50 p-5 shadow-sm">
+                  <div className="text-xs font-bold text-rose-600 dark:text-rose-400">
+                    {t(lang, 'iOwe')}
+                  </div>
+                  <div dir="ltr" className="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums mt-1.5 text-start">
+                    {formatMoney(totalIOwe, currency, exchangeRate, lang)}
+                  </div>
+                </div>
+                <div className="rounded-3xl bg-white dark:bg-slate-900 border border-teal-100 dark:border-teal-900/50 p-5 shadow-sm">
+                  <div className="text-xs font-bold text-teal-600 dark:text-teal-400">
+                    {t(lang, 'netDebt')}
+                  </div>
+                  <div dir="ltr" className="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums mt-1.5 text-start">
+                    {formatMoney(totalOwedToMe - totalIOwe, currency, exchangeRate, lang)}
+                  </div>
+                </div>
+              </div>
+
+              {/* Filter & Add Button */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-1.5">
+                  {(['all', 'owed_to_me', 'i_owe'] as const).map((f) => (
+                    <button
+                      key={f}
+                      type="button"
+                      onClick={() => setDebtFilter(f)}
+                      className={`px-3.5 py-2 rounded-2xl text-xs font-bold transition ${
+                        debtFilter === f
+                          ? 'bg-teal-600 text-white shadow-sm'
+                          : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {f === 'all' ? t(lang, 'all') : t(lang, f)}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowDebtForm((v) => !v)}
+                  className="px-4 py-2 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                >
+                  <Plus className="w-4 h-4" />
+                  {t(lang, 'addDebt')}
+                </button>
+              </div>
+
+              {/* Inline New Debt Form */}
+              {showDebtForm && (
+                <form
+                  onSubmit={handleAddDebt}
+                  className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3"
+                >
+                  <div className="grid grid-cols-2 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800 max-w-md">
+                    <button
+                      type="button"
+                      onClick={() => setDebtType('owed_to_me')}
+                      className={`py-2 rounded-xl text-xs font-bold transition ${
+                        debtType === 'owed_to_me'
+                          ? 'bg-emerald-500 text-white'
+                          : 'text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {t(lang, 'owedToMe')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDebtType('i_owe')}
+                      className={`py-2 rounded-xl text-xs font-bold transition ${
+                        debtType === 'i_owe'
+                          ? 'bg-rose-500 text-white'
+                          : 'text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {t(lang, 'iOwe')}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    <input
+                      type="text"
+                      required
+                      value={debtPerson}
+                      onChange={(e) => setDebtPerson(e.target.value)}
+                      placeholder={t(lang, 'personName')}
+                      className="px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+                    />
+                    <input
+                      type="tel"
+                      dir="ltr"
+                      value={debtPhone}
+                      onChange={(e) => setDebtPhone(e.target.value)}
+                      placeholder={t(lang, 'phone')}
+                      className="px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+                    />
+                    <input
+                      type="number"
+                      required
+                      dir="ltr"
+                      value={debtAmount}
+                      onChange={(e) => setDebtAmount(e.target.value)}
+                      placeholder={`${t(lang, 'amount')} (${currency})`}
+                      className="px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+                    />
+                    <input
+                      type="number"
+                      dir="ltr"
+                      value={debtPaid}
+                      onChange={(e) => setDebtPaid(e.target.value)}
+                      placeholder={`${t(lang, 'paidAmount')} (${currency})`}
+                      className="px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+                    />
+                    <input
+                      type="date"
+                      dir="ltr"
+                      value={debtDue}
+                      onChange={(e) => setDebtDue(e.target.value)}
+                      className="px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+                    />
+                    <input
+                      type="text"
+                      value={debtNote}
+                      onChange={(e) => setDebtNote(e.target.value)}
+                      placeholder={t(lang, 'notePlaceholder')}
+                      className="px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowDebtForm(false)}
+                      className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold"
+                    >
+                      {t(lang, 'cancel')}
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-5 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold"
+                    >
+                      {t(lang, 'save')}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* Debts List */}
+              {filteredDebts.length === 0 ? (
+                <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-10 text-center text-sm text-slate-400">
+                  {t(lang, 'noDebts')}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  {filteredDebts.map((d) => {
+                    const remaining = Math.max(0, d.amount - d.paidAmount);
+                    const pct = d.amount > 0 ? Math.min(100, Math.round((d.paidAmount / d.amount) * 100)) : 0;
+                    const isOwedToMe = d.type === 'owed_to_me';
+                    return (
+                      <div
+                        key={d.id}
+                        className={`rounded-3xl bg-white dark:bg-slate-900 border p-5 shadow-sm space-y-3 transition ${
+                          d.isSettled
+                            ? 'opacity-70 border-slate-200 dark:border-slate-800'
+                            : isOwedToMe
+                            ? 'border-emerald-100 dark:border-emerald-900/50'
+                            : 'border-rose-100 dark:border-rose-900/50'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-extrabold text-sm text-slate-900 dark:text-white">
+                                {d.personName}
+                              </span>
+                              <span
+                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                  d.isSettled
+                                    ? 'bg-slate-100 text-slate-500 dark:bg-slate-800'
+                                    : isOwedToMe
+                                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                    : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                                }`}
+                              >
+                                {d.isSettled ? t(lang, 'settled') : isOwedToMe ? t(lang, 'owedToMe') : t(lang, 'iOwe')}
+                              </span>
+                            </div>
+                            {d.phone && (
+                              <a
+                                href={`tel:${d.phone}`}
+                                dir="ltr"
+                                className="inline-flex items-center gap-1 text-[11px] text-teal-600 dark:text-teal-400 mt-1 hover:underline"
+                              >
+                                <Phone className="w-3 h-3" />
+                                {d.phone}
+                              </a>
+                            )}
+                            {d.note && (
+                              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{d.note}</p>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleDebtSettled(d.id)}
+                              title={d.isSettled ? t(lang, 'markUnsettled') : t(lang, 'markSettled')}
+                              className={`p-2 rounded-xl transition ${
+                                d.isSettled
+                                  ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50'
+                                  : 'bg-slate-100 text-slate-500 hover:text-emerald-600 dark:bg-slate-800'
+                              }`}
+                            >
+                              <Check className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteDebt(d.id)}
+                              className="p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-slate-500">
+                              {t(lang, 'remaining')}:{' '}
+                              <strong
+                                dir="ltr"
+                                className={`tabular-nums ${isOwedToMe ? 'text-emerald-600' : 'text-rose-600'}`}
+                              >
+                                {formatMoney(remaining, currency, exchangeRate, lang)}
+                              </strong>
+                            </span>
+                            <span dir="ltr" className="font-bold tabular-nums text-slate-600 dark:text-slate-300">
+                              {formatMoney(d.paidAmount, currency, exchangeRate, lang)} /{' '}
+                              {formatMoney(d.amount, currency, exchangeRate, lang)}
+                            </span>
+                          </div>
+                          <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${isOwedToMe ? 'bg-emerald-500' : 'bg-rose-500'}`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        {d.dueDate && (
+                          <div className="text-[11px] text-slate-400 flex items-center justify-between">
+                            <span>{t(lang, 'dueDate')}</span>
+                            <span dir="ltr" className="font-semibold tabular-nums">
+                              {d.dueDate}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 5: BUDGETS & WALLETS */}
           {activeTab === 'budgets' && (
             <div className="space-y-6">
               <section className="space-y-3">
@@ -1550,7 +1991,7 @@ export default function App() {
             </div>
           )}
 
-          {/* TAB 5: SETTINGS */}
+          {/* TAB 6: SETTINGS */}
           {activeTab === 'settings' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-5 shadow-sm space-y-4">
@@ -1833,7 +2274,16 @@ export default function App() {
 
               <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 p-5 shadow-sm space-y-3">
                 <h3 className="font-bold text-sm">{t(lang, 'dataTools')}</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setReportModalOpen(true)}
+                    className="py-3 px-3 rounded-2xl bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 text-xs font-bold flex items-center justify-center gap-1.5"
+                  >
+                    <Printer className="w-4 h-4" />
+                    {t(lang, 'printReport')}
+                  </button>
+
                   <button
                     type="button"
                     onClick={() => {
@@ -1887,9 +2337,12 @@ export default function App() {
       </div>
 
       {/* MOBILE BOTTOM NAVIGATION + CENTER FAB */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800 px-2">
+      <nav className="no-print lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800 px-1">
         <div className="max-w-lg mx-auto grid grid-cols-5 items-center h-16">
-          {navItems.slice(0, 2).map((item) => {
+          {[
+            { id: 'home' as TabType, label: t(lang, 'home'), icon: Home },
+            { id: 'transactions' as TabType, label: t(lang, 'transactions'), icon: ListOrdered },
+          ].map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
             return (
@@ -1897,12 +2350,12 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition ${
+                className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition ${
                   active ? 'text-teal-600 dark:text-teal-400' : 'text-slate-400'
                 }`}
               >
                 <Icon className="w-5 h-5" />
-                <span className="truncate max-w-[68px]">{item.label}</span>
+                <span className="truncate max-w-[60px]">{item.label}</span>
               </button>
             );
           })}
@@ -1922,7 +2375,10 @@ export default function App() {
             </button>
           </div>
 
-          {navItems.slice(2, 4).map((item) => {
+          {[
+            { id: 'debts' as TabType, label: t(lang, 'debts'), icon: HandCoins },
+            { id: 'budgets' as TabType, label: t(lang, 'budgets'), icon: WalletIcon },
+          ].map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
             return (
@@ -1930,12 +2386,12 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition ${
+                className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition ${
                   active ? 'text-teal-600 dark:text-teal-400' : 'text-slate-400'
                 }`}
               >
                 <Icon className="w-5 h-5" />
-                <span className="truncate max-w-[68px]">{item.label}</span>
+                <span className="truncate max-w-[60px]">{item.label}</span>
               </button>
             );
           })}
@@ -1958,6 +2414,17 @@ export default function App() {
         onAddCategory={handleAddCategory}
       />
 
+      <PrintableReportModal
+        isOpen={reportModalOpen}
+        onClose={() => setReportModalOpen(false)}
+        transactions={data.transactions}
+        categories={data.categories}
+        wallets={data.wallets}
+        currency={currency}
+        exchangeRate={exchangeRate}
+        lang={lang}
+      />
+
       <AuthModal
         isOpen={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
@@ -1976,7 +2443,7 @@ export default function App() {
       />
 
       {showInstallGuide && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="no-print fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 max-w-sm w-full rounded-3xl p-6 shadow-2xl border border-slate-100 dark:border-slate-800 space-y-4">
             <h3 className="font-bold text-base">{t(lang, 'installGuideTitle')}</h3>
             <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
@@ -1994,7 +2461,7 @@ export default function App() {
       )}
 
       {toast && (
-        <div className="fixed bottom-20 lg:bottom-6 start-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-2xl bg-slate-900 dark:bg-teal-600 text-white text-xs font-bold shadow-xl">
+        <div className="no-print fixed bottom-20 lg:bottom-6 start-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-2xl bg-slate-900 dark:bg-teal-600 text-white text-xs font-bold shadow-xl">
           {toast}
         </div>
       )}
