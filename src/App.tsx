@@ -180,6 +180,7 @@ export default function App() {
     }
   });
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [cloudLoaded, setCloudLoaded] = useState(false);
   const [driveToken, setDriveToken] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -216,7 +217,7 @@ export default function App() {
       // Ignore storage quota errors
     }
 
-    if (user && isFirebaseConfigured && user.provider !== 'local') {
+    if (user && isFirebaseConfigured && user.provider !== 'local' && cloudLoaded) {
       const timer = setTimeout(() => {
         saveUserDataToCloud(user.uid, data)
           .then(() => setLastSyncedAt(new Date().toLocaleTimeString()))
@@ -224,7 +225,7 @@ export default function App() {
       }, 1000);
       return () => clearTimeout(timer);
     }
-  }, [data, user]);
+  }, [data, user, cloudLoaded]);
 
   useEffect(() => {
     if (!data.settings.autoDriveSync || !driveToken) return;
@@ -264,8 +265,9 @@ export default function App() {
               return prev;
             });
           }
+          setCloudLoaded(true);
         } catch {
-          // Keep local data if offline
+          // Keep local data if offline; avoid overwriting cloud until loaded
         }
       }
     });
@@ -771,6 +773,7 @@ export default function App() {
 
   const handleSignOut = async () => {
     await logoutFirebase();
+    setCloudLoaded(false);
     setUser(null);
     setDriveToken(null);
     localStorage.removeItem(USER_STORAGE_KEY);
@@ -890,6 +893,7 @@ export default function App() {
           onClose={() => setAuthModalOpen(false)}
           lang={lang}
           onAuthSuccess={async (profile, token) => {
+            setCloudLoaded(false);
             setUser(profile);
             localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(profile));
             if (token) {
@@ -909,8 +913,9 @@ export default function App() {
                 } else {
                   setData({ ...EMPTY_APP_DATA, settings: { ...EMPTY_APP_DATA.settings, language: lang } });
                 }
+                setCloudLoaded(true);
               } catch {
-                // Keep existing state if offline
+                // Keep existing state if offline; do not overwrite cloud
               }
             } else {
               setData({ ...EMPTY_APP_DATA, settings: { ...EMPTY_APP_DATA.settings, language: lang } });
