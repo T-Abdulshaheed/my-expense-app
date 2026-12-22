@@ -101,8 +101,8 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, lang, onAuthSucces
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#031712]/65 backdrop-blur-sm flex items-center justify-center p-4 no-print">
-      <div className="bg-white dark:bg-[#072019] w-full max-w-md rounded-[30px] shadow-2xl border border-[#d6eee4] dark:border-[#123d31] overflow-hidden">
+    <div className="fixed inset-0 z-50 animate-fade-in bg-[#031712]/65 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+      <div className="bg-white dark:bg-[#072019] w-full max-w-md rounded-[30px] shadow-2xl border animate-sheet-up border-[#d6eee4] dark:border-[#123d31] overflow-hidden">
         <div className="fintech-dark-header text-white flex items-center justify-between px-6 py-5">
           <div className="flex items-center gap-3">
             <BrandLogo size="sm" />

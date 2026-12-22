@@ -102,6 +102,37 @@ function getGreeting(lang: 'ckb' | 'ar' | 'en'): string {
   return h < 12 ? 'بەیانیت باش!' : h < 18 ? 'ڕۆژت باش!' : 'ئێوارەت باش!';
 }
 
+function useAnimatedNumber(target: number, duration = 380): number {
+  const [display, setDisplay] = useState(target);
+  const prevRef = useRef(target);
+
+  useEffect(() => {
+    const startVal = prevRef.current;
+    if (startVal === target) return;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      prevRef.current = target;
+      setDisplay(target);
+      return;
+    }
+    let frameId = 0;
+    const startTime = performance.now();
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(Math.round(startVal + (target - startVal) * eased));
+      if (progress < 1) {
+        frameId = requestAnimationFrame(tick);
+      } else {
+        prevRef.current = target;
+      }
+    };
+    frameId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frameId);
+  }, [target, duration]);
+
+  return display;
+}
+
 export default function App() {
   const [data, setData] = useState<AppData>(() => {
     try {
@@ -315,6 +346,8 @@ export default function App() {
     () => Object.values(walletBalances).reduce((acc, v) => acc + v, 0),
     [walletBalances]
   );
+
+  const animatedTotalBalance = useAnimatedNumber(totalNetBalance);
 
   const periodTransactions = useMemo(
     () => filterTransactionsByPeriod(data.transactions, period, customStart, customEnd),
@@ -826,7 +859,7 @@ export default function App() {
           setEditingTx(tx);
           setTxModalOpen(true);
         }}
-        className="group flex items-center justify-between gap-3 p-3.5 rounded-[22px] bg-white dark:bg-[#072019] border border-[#dcefe7] dark:border-[#123d31] hover:border-[#2ee89e] hover:shadow-md transition cursor-pointer"
+        className="group flex items-center justify-between gap-3 p-3.5 rounded-[22px] bg-white dark:bg-[#072019] border border-[#dcefe7] dark:border-[#123d31] hover:border-[#2ee89e] hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-200 cursor-pointer"
       >
         <div className="flex items-center gap-3 min-w-0">
           <div
@@ -1193,7 +1226,7 @@ export default function App() {
                   <div>
                     <p className="text-xs text-emerald-200/80 font-semibold">{t(lang, 'totalBalance')}</p>
                     <h3 dir="ltr" className="text-4xl sm:text-5xl font-extrabold tabular-nums tracking-tight mt-1 text-start">
-                      {formatMoney(totalNetBalance, currency, exchangeRate, lang)}
+                      {formatMoney(animatedTotalBalance, currency, exchangeRate, lang)}
                     </h3>
                   </div>
 
@@ -1279,7 +1312,7 @@ export default function App() {
 
         {/* CURVED SOFT-MINT MAIN SHEET */}
         <main className="no-print flex-1 -mt-6 rounded-t-[32px] bg-[#eef9f4] dark:bg-[#03120e] px-4 lg:px-8 pt-6 pb-6">
-          <div className="max-w-6xl mx-auto space-y-6">
+          <div key={activeTab} className="max-w-6xl mx-auto space-y-6 animate-tab-in">
             {/* Period Switcher (Shared on Home & Analytics) */}
             {(activeTab === 'home' || activeTab === 'analytics') && (
               <div className="space-y-2.5">
@@ -1416,7 +1449,7 @@ export default function App() {
                               </div>
                               <div className="h-3.5 rounded-full fintech-hatched-track overflow-hidden p-0.5">
                                 <div
-                                  className="h-full rounded-full fintech-lime-bar transition-all duration-500"
+                                  className="h-full rounded-full fintech-lime-bar animate-bar-grow transition-all duration-500"
                                   style={{ width: `${Math.max(pct, 6)}%` }}
                                 />
                               </div>
@@ -1470,7 +1503,7 @@ export default function App() {
                     <div className="space-y-1.5">
                       <div className="h-4 rounded-full fintech-hatched-track overflow-hidden p-0.5">
                         <div
-                          className="h-full rounded-full fintech-lime-bar transition-all duration-500"
+                          className="h-full rounded-full fintech-lime-bar animate-bar-grow transition-all duration-500"
                           style={{
                             width: `${
                               totalOwedToMe + totalIOwe > 0
@@ -1789,7 +1822,7 @@ export default function App() {
                             </div>
                             <div className="h-3.5 rounded-full fintech-hatched-track overflow-hidden p-0.5">
                               <div
-                                className="h-full rounded-full fintech-lime-bar"
+                                className="h-full rounded-full fintech-lime-bar animate-bar-grow"
                                 style={{ width: `${Math.max(pct, 5)}%` }}
                               />
                             </div>
@@ -2879,7 +2912,7 @@ export default function App() {
       )}
 
       {toast && (
-        <div className="no-print fixed bottom-24 lg:bottom-6 start-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-[#042a20] border border-[#2ee89e]/30 text-[#2ee89e] text-xs font-extrabold shadow-xl">
+        <div className="no-print fixed bottom-24 lg:bottom-6 start-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-[#042a20] border border-[#2ee89e]/30 text-[#2ee89e] text-xs font-extrabold shadow-xl animate-toast-pop">
           {toast}
         </div>
       )}

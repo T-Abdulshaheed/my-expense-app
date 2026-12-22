@@ -186,8 +186,8 @@ export const TransactionModal: React.FC<Props> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#031712]/65 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 no-print">
-      <div className="bg-white dark:bg-[#072019] w-full sm:max-w-xl max-h-[94vh] rounded-t-[32px] sm:rounded-[32px] shadow-2xl border border-[#d6eee4] dark:border-[#123d31] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 animate-fade-in bg-[#031712]/65 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 no-print">
+      <div className="bg-white dark:bg-[#072019] w-full sm:max-w-xl max-h-[94vh] rounded-t-[32px] sm:rounded-[32px] shadow-2xl border animate-sheet-up border-[#d6eee4] dark:border-[#123d31] flex flex-col overflow-hidden">
         <div className="fintech-dark-header text-white flex items-center justify-between px-5 py-4">
           <h2 className="text-base font-extrabold">
             {editingTx ? t(lang, 'editTransaction') : t(lang, 'addTransaction')}

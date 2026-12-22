@@ -110,8 +110,8 @@ export const PrintableReportModal: React.FC<Props> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#031712]/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-[#072019] w-full max-w-4xl max-h-[95vh] rounded-[30px] shadow-2xl border border-[#d6eee4] dark:border-[#123d31] flex flex-col overflow-hidden print-container">
+    <div className="fixed inset-0 z-50 animate-fade-in bg-[#031712]/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+      <div className="bg-white dark:bg-[#072019] w-full max-w-4xl max-h-[95vh] rounded-[30px] shadow-2xl border animate-sheet-up border-[#d6eee4] dark:border-[#123d31] flex flex-col overflow-hidden print-container">
         {/* Controls (hidden when printing) */}
         <div className="no-print fintech-dark-header text-white flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <div className="flex items-center gap-2">
