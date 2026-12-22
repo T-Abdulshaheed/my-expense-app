@@ -19,100 +19,18 @@ export const DEFAULT_CATEGORIES: Category[] = [
 ];
 
 export const DEFAULT_WALLETS: Wallet[] = [
-  { id: 'cash', name: { ckb: 'نەختینە (کاش)', ar: 'نقدي (كاش)', en: 'Cash' }, type: 'cash', initialBalance: 250000, color: '#0f766e' },
-  { id: 'bank', name: { ckb: 'هەژماری بانکی', ar: 'حساب بنكي', en: 'Bank Account' }, type: 'bank', initialBalance: 1000000, color: '#2563eb' },
-  { id: 'card', name: { ckb: 'کارتی بانکی', ar: 'بطاقة بنكية', en: 'Debit / Card' }, type: 'card', initialBalance: 150000, color: '#7c3aed' },
-  { id: 'savings', name: { ckb: 'پاشەکەوت', ar: 'الادخار', en: 'Savings' }, type: 'savings', initialBalance: 500000, color: '#d97706' },
+  { id: 'cash', name: { ckb: 'نەختینە (کاش)', ar: 'نقدي (كاش)', en: 'Cash' }, type: 'cash', initialBalance: 0, color: '#0f766e' },
+  { id: 'bank', name: { ckb: 'هەژماری بانکی', ar: 'حساب بنكي', en: 'Bank Account' }, type: 'bank', initialBalance: 0, color: '#2563eb' },
+  { id: 'savings', name: { ckb: 'پاشەکەوت', ar: 'الادخار', en: 'Savings' }, type: 'savings', initialBalance: 0, color: '#d97706' },
 ];
 
-function daysAgoIso(daysAgo: number, hour = 12): string {
-  const d = new Date();
-  d.setDate(d.getDate() - daysAgo);
-  d.setHours(hour, 30, 0, 0);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-export const INITIAL_APP_DATA: AppData = {
-  transactions: [
-    {
-      id: 'tx-demo-1',
-      type: 'income',
-      amount: 950000,
-      categoryId: 'salary',
-      walletId: 'bank',
-      date: daysAgoIso(4, 10),
-      note: 'مووچەی ئەم مانگە',
-    },
-    {
-      id: 'tx-demo-2',
-      type: 'expense',
-      amount: 45000,
-      categoryId: 'groceries',
-      walletId: 'cash',
-      date: daysAgoIso(0, 14),
-      note: 'کڕینی پێداویستی ماڵەوە',
-    },
-    {
-      id: 'tx-demo-3',
-      type: 'expense',
-      amount: 18000,
-      categoryId: 'food',
-      walletId: 'cash',
-      date: daysAgoIso(0, 19),
-      note: 'نانی ئێوارە لەگەڵ هاوڕێیان',
-    },
-    {
-      id: 'tx-demo-4',
-      type: 'expense',
-      amount: 35000,
-      categoryId: 'transport',
-      walletId: 'cash',
-      date: daysAgoIso(1, 9),
-      note: 'بەنزین و خزمەتگوزاری سەیارە',
-    },
-    {
-      id: 'tx-demo-5',
-      type: 'expense',
-      amount: 40000,
-      categoryId: 'bills',
-      walletId: 'card',
-      date: daysAgoIso(2, 16),
-      note: 'بەشداربوونی ئینتەرنێتی مانگانە',
-    },
-  ],
+export const EMPTY_APP_DATA: AppData = {
+  transactions: [],
   categories: DEFAULT_CATEGORIES,
   wallets: DEFAULT_WALLETS,
-  budgets: [
-    { categoryId: 'food', monthlyLimit: 200000 },
-    { categoryId: 'groceries', monthlyLimit: 350000 },
-    { categoryId: 'transport', monthlyLimit: 150000 },
-  ],
-  debts: [
-    {
-      id: 'debt-demo-1',
-      type: 'owed_to_me',
-      personName: 'ئارام عەلی',
-      phone: '07501234567',
-      amount: 150000,
-      paidAmount: 50000,
-      date: daysAgoIso(5, 11).slice(0, 10),
-      dueDate: daysAgoIso(-10, 11).slice(0, 10),
-      note: 'قەرزی کاتی',
-      isSettled: false,
-    },
-  ],
-  recurring: [
-    {
-      id: 'rec-demo-1',
-      title: 'ئینتەرنێتی مانگانە',
-      type: 'expense',
-      amount: 40000,
-      categoryId: 'bills',
-      walletId: 'cash',
-      dayOfMonth: 1,
-    },
-  ],
+  budgets: [],
+  debts: [],
+  recurring: [],
   settings: {
     language: 'ckb',
     currency: 'IQD',

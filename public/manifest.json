@@ -2,18 +2,26 @@
   "name": "خەرجییەکانم - My Expense",
   "short_name": "خەرجییەکانم",
   "description": "بەڕێوەبردنی خەرجی، داهات، بودجە، جوزدان و قەرزەکان لەگەڵ ڕاپۆرتی چاپکردن و هاوکاتکردنی Google Drive و Firebase",
+  "id": "/",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "orientation": "any",
+  "orientation": "portrait-primary",
   "background_color": "#F7F8FA",
   "theme_color": "#0f766e",
   "dir": "rtl",
   "lang": "ckb",
   "icons": [
     {
-      "src": "/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]

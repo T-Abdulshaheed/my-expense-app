@@ -46,7 +46,8 @@ import {
   UserProfile,
   Wallet,
 } from './types';
-import { INITIAL_APP_DATA } from './defaults';
+import { EMPTY_APP_DATA } from './defaults';
+import { LandingPage } from './components/LandingPage';
 import { t } from './i18n';
 import {
   calculateWalletBalances,
@@ -93,16 +94,16 @@ export default function App() {
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<AppData>;
         return {
-          ...INITIAL_APP_DATA,
+          ...EMPTY_APP_DATA,
           ...parsed,
-          debts: Array.isArray(parsed.debts) ? parsed.debts : INITIAL_APP_DATA.debts,
-          settings: { ...INITIAL_APP_DATA.settings, ...(parsed.settings || {}) },
+          debts: Array.isArray(parsed.debts) ? parsed.debts : EMPTY_APP_DATA.debts,
+          settings: { ...EMPTY_APP_DATA.settings, ...(parsed.settings || {}) },
         };
       }
     } catch {
       // Fallback to defaults
     }
-    return INITIAL_APP_DATA;
+    return EMPTY_APP_DATA;
   });
 
   const [activeTab, setActiveTab] = useState<TabType>('home');
@@ -162,6 +163,7 @@ export default function App() {
     }
   });
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [guestMode, setGuestMode] = useState(false);
   const [driveToken, setDriveToken] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -685,7 +687,7 @@ export default function App() {
       const restored = await restoreDataFromGoogleDrive(driveToken);
       if (restored && restored.transactions) {
         setData({
-          ...INITIAL_APP_DATA,
+          ...EMPTY_APP_DATA,
           ...restored,
           debts: Array.isArray(restored.debts) ? restored.debts : [],
         });
@@ -726,7 +728,7 @@ export default function App() {
         const parsed = JSON.parse(String(reader.result)) as AppData;
         if (Array.isArray(parsed.transactions)) {
           setData({
-            ...INITIAL_APP_DATA,
+            ...EMPTY_APP_DATA,
             ...parsed,
             debts: Array.isArray(parsed.debts) ? parsed.debts : [],
           });
@@ -798,6 +800,56 @@ export default function App() {
       </div>
     );
   };
+
+  if (!user && !guestMode) {
+    return (
+      <>
+        <LandingPage
+          lang={lang}
+          onGetStarted={() => setAuthModalOpen(true)}
+          onSignIn={() => setAuthModalOpen(true)}
+          onInstall={handleInstallClick}
+          onChangeLang={(nextLang) =>
+            setData((prev) => ({
+              ...prev,
+              settings: { ...prev.settings, language: nextLang },
+            }))
+          }
+        />
+        <AuthModal
+          isOpen={authModalOpen}
+          onClose={() => setAuthModalOpen(false)}
+          lang={lang}
+          onAuthSuccess={(profile, token) => {
+            setUser(profile);
+            setData({ ...EMPTY_APP_DATA, settings: { ...EMPTY_APP_DATA.settings, language: lang } });
+            localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(profile));
+            if (token) {
+              setDriveToken(token);
+            }
+            showToast(t(lang, 'savedSuccess'));
+          }}
+        />
+        {showInstallGuide && (
+          <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white dark:bg-slate-900 max-w-sm w-full rounded-3xl p-6 shadow-2xl border border-slate-100 dark:border-slate-800 space-y-4">
+              <h3 className="font-bold text-base">{t(lang, 'installGuideTitle')}</h3>
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                {t(lang, 'installGuideBody')}
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowInstallGuide(false)}
+                className="w-full py-2.5 rounded-xl bg-teal-600 text-white font-bold text-sm"
+              >
+                OK
+              </button>
+            </div>
+          </div>
+        )}
+      </>
+    );
+  }
 
   if (data.settings.pinEnabled && data.settings.pinCode.length === 4 && !isUnlocked) {
     return (

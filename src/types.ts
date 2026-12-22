@@ -39,13 +39,13 @@ export interface Budget {
 
 export interface DebtItem {
   id: string;
-  type: 'owed_to_me' | 'i_owe'; // owed_to_me = قەرزی لام (خەڵک بۆم قەرزدارە), i_owe = قەرزی سەرم (من قەرزدارم)
+  type: 'owed_to_me' | 'i_owe';
   personName: string;
   phone?: string;
-  amount: number; // In IQD base
-  paidAmount: number; // In IQD base
-  date: string; // YYYY-MM-DD
-  dueDate?: string; // YYYY-MM-DD
+  amount: number;
+  paidAmount: number;
+  date: string;
+  dueDate?: string;
   note: string;
   isSettled: boolean;
 }
