@@ -13,6 +13,68 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Deep Forest Emerald Hero & Sidebar Gradient */
+.fintech-dark-header {
+  background: radial-gradient(circle at 18% 15%, #0e6f54 0%, #063d2e 48%, #03221a 100%);
+}
+
+/* Frosted Pale Mint Wallet Card */
+.fintech-wallet-card {
+  background: linear-gradient(135deg, #d7faec 0%, #f1fdf8 52%, #cbf5e4 100%);
+}
+.dark .fintech-wallet-card {
+  background: linear-gradient(135deg, #0b3328 0%, #07221b 55%, #0a3b2e 100%);
+}
+
+/* Signature Hatched Progress Track */
+.fintech-hatched-track {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #e2ece8,
+    #e2ece8 4px,
+    #f6fbf9 4px,
+    #f6fbf9 8px
+  );
+}
+.dark .fintech-hatched-track {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #0e2b22,
+    #0e2b22 4px,
+    #071b15 4px,
+    #071b15 8px
+  );
+}
+
+/* Signature Lime-to-Emerald Progress Bar */
+.fintech-lime-bar {
+  background: linear-gradient(90deg, #c6ea2e 0%, #52df47 55%, #22c55e 100%);
+}
+
+.fintech-lime-bar-warn {
+  background: linear-gradient(90deg, #facc15 0%, #f97316 100%);
+}
+
+.fintech-lime-bar-danger {
+  background: linear-gradient(90deg, #fb7185 0%, #e11d48 100%);
+}
+
+/* Subtle emerald scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(16, 185, 129, 0.25);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(16, 185, 129, 0.45);
+}
+
 @media print {
   body {
     background: #ffffff !important;

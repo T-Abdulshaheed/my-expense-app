@@ -1,14 +1,14 @@
 {
   "name": "خەرجییەکانم - My Expense",
   "short_name": "خەرجییەکانم",
-  "description": "بەڕێوەبردنی خەرجی، داهات، بودجە، جوزدان و قەرزەکان لەگەڵ ڕاپۆرتی چاپکردن و هاوکاتکردنی Google Drive و Firebase",
+  "description": "بەڕێوەبردنی خەرجی، داهات، بودجە، جوزدان و قەرزەکان بە دیزاینێکی مۆدێرن و هاوکاتکردنی Google Drive و Firebase",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#F7F8FA",
-  "theme_color": "#0f766e",
+  "background_color": "#eef9f4",
+  "theme_color": "#063b2d",
   "dir": "rtl",
   "lang": "ckb",
   "icons": [

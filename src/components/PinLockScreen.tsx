@@ -30,12 +30,12 @@ export const PinLockScreen: React.FC<Props> = ({ correctPin, lang, onUnlock }) =
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#F7F8FA] dark:bg-slate-950 flex flex-col items-center justify-center p-6">
-      <div className="w-16 h-16 rounded-2xl bg-teal-600 text-white flex items-center justify-center shadow-lg shadow-teal-600/25 mb-5">
+    <div className="fixed inset-0 z-50 fintech-dark-header text-white flex flex-col items-center justify-center p-6">
+      <div className="w-16 h-16 rounded-3xl bg-[#2ee89e] text-[#03261d] flex items-center justify-center shadow-xl shadow-[#2ee89e]/25 mb-5">
         <Lock className="w-8 h-8" />
       </div>
-      <h1 className="text-xl font-bold text-slate-900 dark:text-white">{t(lang, 'appName')}</h1>
-      <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{t(lang, 'pinHint')}</p>
+      <h1 className="text-xl font-extrabold">{t(lang, 'appName')}</h1>
+      <p className="text-sm text-emerald-100/75 mt-1">{t(lang, 'pinHint')}</p>
 
       <div className="flex items-center gap-4 my-8" dir="ltr">
         {[0, 1, 2, 3].map((idx) => (
@@ -43,24 +43,24 @@ export const PinLockScreen: React.FC<Props> = ({ correctPin, lang, onUnlock }) =
             key={idx}
             className={`w-4 h-4 rounded-full transition-all duration-200 ${
               error
-                ? 'bg-rose-500 scale-110'
+                ? 'bg-rose-400 scale-110'
                 : idx < entered.length
-                ? 'bg-teal-600 scale-110'
-                : 'bg-slate-300 dark:bg-slate-700'
+                ? 'bg-[#2ee89e] scale-110 shadow-md shadow-[#2ee89e]/40'
+                : 'bg-white/20'
             }`}
           />
         ))}
       </div>
 
-      {error && <p className="text-xs font-medium text-rose-500 -mt-4 mb-4">{t(lang, 'wrongPin')}</p>}
+      {error && <p className="text-xs font-bold text-rose-300 -mt-4 mb-4">{t(lang, 'wrongPin')}</p>}
 
-      <div className="grid grid-cols-3 gap-4 w-full max-w-[260px]" dir="ltr">
+      <div className="grid grid-cols-3 gap-3.5 w-full max-w-[260px]" dir="ltr">
         {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((n) => (
           <button
             key={n}
             type="button"
             onClick={() => handleDigit(n)}
-            className="h-16 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xl font-bold text-slate-800 dark:text-slate-100 hover:bg-teal-50 dark:hover:bg-slate-800 active:scale-95 transition"
+            className="h-16 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/10 text-xl font-extrabold text-white active:scale-95 transition backdrop-blur-md"
           >
             {n}
           </button>
@@ -69,14 +69,14 @@ export const PinLockScreen: React.FC<Props> = ({ correctPin, lang, onUnlock }) =
         <button
           type="button"
           onClick={() => handleDigit('0')}
-          className="h-16 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xl font-bold text-slate-800 dark:text-slate-100 hover:bg-teal-50 dark:hover:bg-slate-800 active:scale-95 transition"
+          className="h-16 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/10 text-xl font-extrabold text-white active:scale-95 transition backdrop-blur-md"
         >
           0
         </button>
         <button
           type="button"
           onClick={() => setEntered((prev) => prev.slice(0, -1))}
-          className="h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center active:scale-95 transition"
+          className="h-16 rounded-2xl bg-white/5 hover:bg-white/15 text-emerald-100 flex items-center justify-center active:scale-95 transition"
         >
           <Delete className="w-6 h-6" />
         </button>

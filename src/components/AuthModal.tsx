@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Mail, Lock, User as UserIcon, Cloud, AlertCircle } from 'lucide-react';
+import { X, Mail, Lock, User as UserIcon, AlertCircle } from 'lucide-react';
 import { Language, UserProfile } from '../types';
 import { t } from '../i18n';
 import {
@@ -8,6 +8,7 @@ import {
   signUpWithEmail,
   signInWithGoogleAndDrive,
 } from '../services/firebase';
+import { BrandLogo } from './BrandLogo';
 
 interface Props {
   isOpen: boolean;
@@ -100,20 +101,18 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, lang, onAuthSucces
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
-      <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-900/40 text-teal-600 dark:text-teal-400 flex items-center justify-center">
-              <Cloud className="w-5 h-5" />
-            </div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+    <div className="fixed inset-0 z-50 bg-[#031712]/65 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+      <div className="bg-white dark:bg-[#072019] w-full max-w-md rounded-[30px] shadow-2xl border border-[#d6eee4] dark:border-[#123d31] overflow-hidden">
+        <div className="fintech-dark-header text-white flex items-center justify-between px-6 py-5">
+          <div className="flex items-center gap-3">
+            <BrandLogo size="sm" />
+            <h2 className="text-lg font-extrabold">
               {mode === 'signin' ? t(lang, 'signIn') : t(lang, 'signUp')}
             </h2>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition"
           >
             <X className="w-5 h-5" />
           </button>
@@ -127,14 +126,14 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, lang, onAuthSucces
             </div>
           )}
 
-          <div className="grid grid-cols-2 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800">
+          <div className="grid grid-cols-2 p-1 rounded-full bg-[#eef9f4] dark:bg-[#0b2b22]">
             <button
               type="button"
               onClick={() => setMode('signin')}
-              className={`py-2 rounded-xl text-sm font-semibold transition ${
+              className={`py-2 rounded-full text-sm font-bold transition ${
                 mode === 'signin'
-                  ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-sm'
-                  : 'text-slate-500 dark:text-slate-400'
+                  ? 'bg-[#063b2d] text-white shadow-sm'
+                  : 'text-slate-600 dark:text-emerald-200/70'
               }`}
             >
               {t(lang, 'signIn')}
@@ -142,10 +141,10 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, lang, onAuthSucces
             <button
               type="button"
               onClick={() => setMode('signup')}
-              className={`py-2 rounded-xl text-sm font-semibold transition ${
+              className={`py-2 rounded-full text-sm font-bold transition ${
                 mode === 'signup'
-                  ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-sm'
-                  : 'text-slate-500 dark:text-slate-400'
+                  ? 'bg-[#063b2d] text-white shadow-sm'
+                  : 'text-slate-600 dark:text-emerald-200/70'
               }`}
             >
               {t(lang, 'signUp')}
@@ -156,25 +155,13 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, lang, onAuthSucces
             type="button"
             disabled={loading}
             onClick={handleGoogle}
-            className="w-full py-3 px-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 font-semibold text-sm text-slate-800 dark:text-slate-100 flex items-center justify-center gap-2.5 transition shadow-sm"
+            className="w-full py-3 px-4 rounded-2xl border border-[#d6eee4] dark:border-[#184a3c] bg-[#f7fcf9] dark:bg-[#0b2b22] hover:bg-[#e6f7f0] font-bold text-sm text-[#052920] dark:text-emerald-50 flex items-center justify-center gap-2.5 transition"
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">
-              <path
-                fill="#4285F4"
-                d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
-              />
-              <path
-                fill="#34A853"
-                d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"
-              />
-              <path
-                fill="#EA4335"
-                d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
-              />
+              <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
+              <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z" />
+              <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z" />
+              <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z" />
             </svg>
             {t(lang, 'continueWithGoogle')}
           </button>
@@ -182,28 +169,28 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, lang, onAuthSucces
           <form onSubmit={handleSubmit} className="space-y-3.5">
             {mode === 'signup' && (
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold text-slate-600 dark:text-emerald-200/80 mb-1.5">
                   {t(lang, 'fullName')}
                 </label>
                 <div className="relative">
-                  <UserIcon className="w-4 h-4 text-slate-400 absolute top-3.5 start-3.5" />
+                  <UserIcon className="w-4 h-4 text-emerald-600/60 absolute top-3.5 start-3.5" />
                   <input
                     type="text"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="ناو"
-                    className="w-full ps-10 pe-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    className="w-full ps-10 pe-4 py-2.5 rounded-2xl bg-[#eef9f4] dark:bg-[#0b2b22] border border-[#d6eee4] dark:border-[#154537] text-sm focus:outline-none focus:ring-2 focus:ring-[#2ee89e]"
                   />
                 </div>
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+              <label className="block text-xs font-bold text-slate-600 dark:text-emerald-200/80 mb-1.5">
                 {t(lang, 'email')}
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute top-3.5 start-3.5" />
+                <Mail className="w-4 h-4 text-emerald-600/60 absolute top-3.5 start-3.5" />
                 <input
                   type="email"
                   required
@@ -211,17 +198,17 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, lang, onAuthSucces
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@gmail.com"
-                  className="w-full ps-10 pe-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full ps-10 pe-4 py-2.5 rounded-2xl bg-[#eef9f4] dark:bg-[#0b2b22] border border-[#d6eee4] dark:border-[#154537] text-sm focus:outline-none focus:ring-2 focus:ring-[#2ee89e]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+              <label className="block text-xs font-bold text-slate-600 dark:text-emerald-200/80 mb-1.5">
                 {t(lang, 'password')}
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute top-3.5 start-3.5" />
+                <Lock className="w-4 h-4 text-emerald-600/60 absolute top-3.5 start-3.5" />
                 <input
                   type="password"
                   required
@@ -229,7 +216,7 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, lang, onAuthSucces
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full ps-10 pe-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  className="w-full ps-10 pe-4 py-2.5 rounded-2xl bg-[#eef9f4] dark:bg-[#0b2b22] border border-[#d6eee4] dark:border-[#154537] text-sm focus:outline-none focus:ring-2 focus:ring-[#2ee89e]"
                 />
               </div>
             </div>
@@ -243,7 +230,7 @@ export const AuthModal: React.FC<Props> = ({ isOpen, onClose, lang, onAuthSucces
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-lg shadow-teal-600/20 disabled:opacity-60 transition"
+              className="w-full py-3.5 rounded-2xl bg-[#2ee89e] hover:bg-[#22d68d] text-[#03261d] font-extrabold text-sm shadow-lg shadow-[#2ee89e]/25 disabled:opacity-60 transition"
             >
               {loading ? '...' : mode === 'signin' ? t(lang, 'signIn') : t(lang, 'signUp')}
             </button>
