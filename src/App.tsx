@@ -889,12 +889,31 @@ export default function App() {
           isOpen={authModalOpen}
           onClose={() => setAuthModalOpen(false)}
           lang={lang}
-          onAuthSuccess={(profile, token) => {
+          onAuthSuccess={async (profile, token) => {
             setUser(profile);
-            setData({ ...EMPTY_APP_DATA, settings: { ...EMPTY_APP_DATA.settings, language: lang } });
             localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(profile));
             if (token) {
               setDriveToken(token);
+            }
+            if (isFirebaseConfigured && profile.provider !== 'local') {
+              try {
+                const cloudData = await loadUserDataFromCloud(profile.uid);
+                if (cloudData) {
+                  setData({
+                    ...EMPTY_APP_DATA,
+                    ...cloudData,
+                    debts: Array.isArray(cloudData.debts) ? cloudData.debts : [],
+                    settings: { ...EMPTY_APP_DATA.settings, ...(cloudData.settings || {}) },
+                  });
+                  setLastSyncedAt(new Date().toLocaleTimeString());
+                } else {
+                  setData({ ...EMPTY_APP_DATA, settings: { ...EMPTY_APP_DATA.settings, language: lang } });
+                }
+              } catch {
+                // Keep existing state if offline
+              }
+            } else {
+              setData({ ...EMPTY_APP_DATA, settings: { ...EMPTY_APP_DATA.settings, language: lang } });
             }
             showToast(t(lang, 'savedSuccess'));
           }}
