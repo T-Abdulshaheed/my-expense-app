@@ -67,7 +67,8 @@ export interface AppSettings {
   exchangeRate: number;
   darkMode: boolean;
   pinEnabled: boolean;
-  pinCode: string;
+  pinCode: string; // Legacy fallback, cleared once hashed
+  pinHash?: string; // SHA-256 hash of 4-digit PIN
   autoDriveSync: boolean;
 }
 

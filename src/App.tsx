@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Home,
   ListOrdered,
@@ -61,7 +61,10 @@ import {
   formatMoney,
   generateId,
   getDateKey,
+  hashPin,
   inputToIqd,
+  nowLocalDateTimeInput,
+  resolveCloudSyncData,
 } from './utils';
 import {
   isFirebaseConfigured,
@@ -76,12 +79,13 @@ import {
   syncDataToGoogleDrive,
 } from './services/googleDrive';
 import { CategoryIcon } from './components/CategoryIcon';
-import { DonutChart } from './components/DonutChart';
-import { BarChart } from './components/BarChart';
-import { TransactionModal } from './components/TransactionModal';
-import { AuthModal } from './components/AuthModal';
 import { PinLockScreen } from './components/PinLockScreen';
-import { PrintableReportModal } from './components/PrintableReportModal';
+const DonutChart = lazy(() => import('./components/DonutChart').then((m) => ({ default: m.DonutChart })));
+const BarChart = lazy(() => import('./components/BarChart').then((m) => ({ default: m.BarChart })));
+const TransactionModal = lazy(() => import('./components/TransactionModal').then((m) => ({ default: m.TransactionModal })));
+const AuthModal = lazy(() => import('./components/AuthModal').then((m) => ({ default: m.AuthModal })));
+const PrintableReportModal = lazy(() => import('./components/PrintableReportModal').then((m) => ({ default: m.PrintableReportModal })));
+const DebtPaymentModal = lazy(() => import('./components/DebtPaymentModal').then((m) => ({ default: m.DebtPaymentModal })));
 
 const STORAGE_KEY = 'my_expense_app_data_v1';
 const USER_STORAGE_KEY = 'my_expense_local_user_v1';
@@ -159,6 +163,7 @@ export default function App() {
   const [debtPaid, setDebtPaid] = useState('');
   const [debtDue, setDebtDue] = useState('');
   const [debtNote, setDebtNote] = useState('');
+  const [payingDebt, setPayingDebt] = useState<DebtItem | null>(null);
 
   // Recurring form
   const [recTitle, setRecTitle] = useState('');
@@ -245,13 +250,19 @@ export default function App() {
         setUser(profile);
         try {
           const cloudData = await loadUserDataFromCloud(fbUser.uid);
-          if (cloudData && cloudData.transactions) {
-            setData((prev) => ({
-              ...prev,
-              ...cloudData,
-              debts: Array.isArray(cloudData.debts) ? cloudData.debts : prev.debts,
-              settings: { ...prev.settings, ...(cloudData.settings || {}) },
-            }));
+          if (cloudData) {
+            setData((prev) => {
+              const resolved = resolveCloudSyncData(prev, cloudData);
+              if (resolved.winner === 'cloud') {
+                return {
+                  ...EMPTY_APP_DATA,
+                  ...resolved.data,
+                  debts: Array.isArray(resolved.data.debts) ? resolved.data.debts : [],
+                  settings: { ...prev.settings, ...(resolved.data.settings || {}) },
+                };
+              }
+              return prev;
+            });
           }
         } catch {
           // Keep local data if offline
@@ -604,6 +615,45 @@ export default function App() {
     }));
   };
 
+  const handleRecordDebtPayment = (debtId: string, payAmountIqd: number, walletId: string | null) => {
+    const target = (data.debts || []).find((d) => d.id === debtId);
+    if (!target) return;
+
+    setData((prev) => {
+      const updatedDebts = (prev.debts || []).map((d) => {
+        if (d.id !== debtId) return d;
+        const nextPaid = Math.min(d.amount, d.paidAmount + payAmountIqd);
+        return {
+          ...d,
+          paidAmount: nextPaid,
+          isSettled: nextPaid >= d.amount,
+        };
+      });
+
+      let updatedTransactions = prev.transactions;
+      if (walletId) {
+        const linkedTx: Transaction = {
+          id: generateId('tx'),
+          type: target.type === 'owed_to_me' ? 'income' : 'expense',
+          amount: payAmountIqd,
+          categoryId: target.type === 'owed_to_me' ? 'other_inc' : 'other_exp',
+          walletId,
+          date: nowLocalDateTimeInput(),
+          note: `${t(lang, 'debts')}: ${target.personName}`,
+        };
+        updatedTransactions = [linkedTx, ...prev.transactions];
+      }
+
+      return {
+        ...prev,
+        debts: updatedDebts,
+        transactions: updatedTransactions,
+        updatedAt: new Date().toISOString(),
+      };
+    });
+    showToast(t(lang, 'savedSuccess'));
+  };
+
   const handleAddRecurring = (e: React.FormEvent) => {
     e.preventDefault();
     const amt = inputToIqd(Number(recAmount) || 0, currency, exchangeRate);
@@ -834,6 +884,7 @@ export default function App() {
             }))
           }
         />
+        <Suspense fallback={null}>
         <AuthModal
           isOpen={authModalOpen}
           onClose={() => setAuthModalOpen(false)}
@@ -848,6 +899,7 @@ export default function App() {
             showToast(t(lang, 'savedSuccess'));
           }}
         />
+        </Suspense>
         {showInstallGuide && (
           <div className="fixed inset-0 z-50 bg-[#031712]/65 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="bg-white dark:bg-[#072019] max-w-sm w-full rounded-[28px] p-6 shadow-2xl border border-[#d6eee4] dark:border-[#123d31] space-y-4">
@@ -869,10 +921,11 @@ export default function App() {
     );
   }
 
-  if (data.settings.pinEnabled && data.settings.pinCode.length === 4 && !isUnlocked) {
+  if (data.settings.pinEnabled && (data.settings.pinHash || data.settings.pinCode.length === 4) && !isUnlocked) {
     return (
       <PinLockScreen
-        correctPin={data.settings.pinCode}
+        correctPinHash={data.settings.pinHash}
+        legacyPin={data.settings.pinCode}
         lang={lang}
         onUnlock={() => setIsUnlocked(true)}
       />
@@ -1914,6 +1967,15 @@ export default function App() {
                             </div>
 
                             <div className="flex items-center gap-1.5">
+                              {!d.isSettled && (
+                                <button
+                                  type="button"
+                                  onClick={() => setPayingDebt(d)}
+                                  className="px-3 py-1.5 rounded-full bg-[#2ee89e] hover:bg-[#22d68d] text-[#03261d] text-[11px] font-extrabold transition"
+                                >
+                                  {t(lang, 'recordPayment')}
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => handleToggleDebtSettled(d.id)}
@@ -2393,18 +2455,19 @@ export default function App() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => {
+                      onClick={async () => {
                         if (data.settings.pinEnabled) {
                           setData((prev) => ({
                             ...prev,
-                            settings: { ...prev.settings, pinEnabled: false, pinCode: '' },
+                            settings: { ...prev.settings, pinEnabled: false, pinCode: '', pinHash: undefined },
                           }));
                         } else {
                           const pin = window.prompt(t(lang, 'setPinPrompt'));
                           if (pin && /^\d{4}$/.test(pin)) {
+                            const hashed = await hashPin(pin);
                             setData((prev) => ({
                               ...prev,
-                              settings: { ...prev.settings, pinEnabled: true, pinCode: pin },
+                              settings: { ...prev.settings, pinEnabled: true, pinCode: '', pinHash: hashed },
                             }));
                             showToast(t(lang, 'savedSuccess'));
                           }
@@ -2573,6 +2636,79 @@ export default function App() {
                     />
                   </div>
                 </div>
+
+                {/* Wallets & Categories Manager */}
+                <div className="lg:col-span-2 rounded-[26px] bg-white dark:bg-[#072019] border border-[#d6eee4] dark:border-[#123d31] p-5 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-3">
+                    <h3 className="font-extrabold text-sm">{t(lang, 'manageWallets')}</h3>
+                    <div className="space-y-2 max-h-52 overflow-y-auto pe-1">
+                      {data.wallets.map((w) => (
+                        <div
+                          key={w.id}
+                          className="flex items-center justify-between p-3 rounded-2xl bg-[#eef9f4] dark:bg-[#0b2b22] text-xs"
+                        >
+                          <div className="font-extrabold">{w.name[lang] || w.name.ckb}</div>
+                          <div className="flex items-center gap-2">
+                            <span dir="ltr" className="font-bold tabular-nums text-[#065f46] dark:text-[#2ee89e]">
+                              {formatMoney(walletBalances[w.id] ?? 0, currency, exchangeRate, lang)}
+                            </span>
+                            {data.wallets.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setData((prev) => ({
+                                    ...prev,
+                                    wallets: prev.wallets.filter((x) => x.id !== w.id),
+                                  }))
+                                }
+                                className="p-1 text-slate-400 hover:text-rose-500"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <h3 className="font-extrabold text-sm">{t(lang, 'manageCategories')}</h3>
+                    <div className="space-y-2 max-h-52 overflow-y-auto pe-1">
+                      {data.categories.map((c) => (
+                        <div
+                          key={c.id}
+                          className="flex items-center justify-between p-2.5 rounded-2xl bg-[#eef9f4] dark:bg-[#0b2b22] text-xs"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span
+                              className="w-7 h-7 rounded-xl text-white flex items-center justify-center"
+                              style={{ backgroundColor: c.color }}
+                            >
+                              <CategoryIcon name={c.icon} className="w-3.5 h-3.5" />
+                            </span>
+                            <span className="font-extrabold">{c.name[lang] || c.name.ckb}</span>
+                            <span className="text-[10px] text-slate-400">({t(lang, c.type)})</span>
+                          </div>
+                          {c.isCustom && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setData((prev) => ({
+                                  ...prev,
+                                  categories: prev.categories.filter((x) => x.id !== c.id),
+                                }))
+                              }
+                              className="p-1 text-slate-400 hover:text-rose-500"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
           </div>
@@ -2645,6 +2781,7 @@ export default function App() {
       </div>
 
       {/* MODALS */}
+      <Suspense fallback={null}>
       <TransactionModal
         isOpen={txModalOpen}
         onClose={() => setTxModalOpen(false)}
@@ -2687,6 +2824,17 @@ export default function App() {
           showToast(t(lang, 'savedSuccess'));
         }}
       />
+
+      <DebtPaymentModal
+        debt={payingDebt}
+        wallets={data.wallets}
+        currency={currency}
+        exchangeRate={exchangeRate}
+        lang={lang}
+        onClose={() => setPayingDebt(null)}
+        onConfirm={handleRecordDebtPayment}
+      />
+      </Suspense>
 
       {showInstallGuide && (
         <div className="no-print fixed inset-0 z-50 bg-[#031712]/65 backdrop-blur-sm flex items-center justify-center p-4">

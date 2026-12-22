@@ -37,6 +37,8 @@ export const PrintableReportModal: React.FC<Props> = ({
     `${now.getFullYear()}-${pad(now.getMonth() + 1)}`
   );
   const [selectedYear, setSelectedYear] = useState(String(now.getFullYear()));
+  const [walletFilter, setWalletFilter] = useState<string>('all');
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
 
   const catMap = useMemo(() => {
     const m: Record<string, Category> = {};
@@ -53,12 +55,20 @@ export const PrintableReportModal: React.FC<Props> = ({
   const filtered = useMemo(() => {
     return transactions
       .filter((tx) => {
-        if (scope === 'daily') return tx.date.startsWith(selectedDay);
-        if (scope === 'monthly') return tx.date.startsWith(selectedMonth);
-        return tx.date.startsWith(selectedYear);
+        const dateOk =
+          scope === 'daily'
+            ? tx.date.startsWith(selectedDay)
+            : scope === 'monthly'
+            ? tx.date.startsWith(selectedMonth)
+            : tx.date.startsWith(selectedYear);
+        if (!dateOk) return false;
+        if (walletFilter !== 'all' && tx.walletId !== walletFilter && tx.toWalletId !== walletFilter)
+          return false;
+        if (categoryFilter !== 'all' && tx.categoryId !== categoryFilter) return false;
+        return true;
       })
       .sort((a, b) => a.date.localeCompare(b.date));
-  }, [transactions, scope, selectedDay, selectedMonth, selectedYear]);
+  }, [transactions, scope, selectedDay, selectedMonth, selectedYear, walletFilter, categoryFilter]);
 
   const totalIncome = useMemo(
     () => filtered.filter((tx) => tx.type === 'income').reduce((s, tx) => s + tx.amount, 0),
@@ -72,6 +82,24 @@ export const PrintableReportModal: React.FC<Props> = ({
 
   const net = totalIncome - totalExpense;
 
+  const categorySummary = useMemo(() => {
+    const totals: Record<string, { label: string; type: string; amount: number }> = {};
+    for (const tx of filtered) {
+      if (tx.type === 'transfer') continue;
+      const key = `${tx.type}:${tx.categoryId}`;
+      const cat = catMap[tx.categoryId];
+      if (!totals[key]) {
+        totals[key] = {
+          label: cat ? cat.name[lang] || cat.name.ckb : tx.categoryId,
+          type: tx.type,
+          amount: 0,
+        };
+      }
+      totals[key].amount += tx.amount;
+    }
+    return Object.values(totals).sort((a, b) => b.amount - a.amount);
+  }, [filtered, catMap, lang]);
+
   const titleLabel =
     scope === 'daily'
       ? `${t(lang, 'dailyReport')} (${selectedDay})`
@@ -82,22 +110,20 @@ export const PrintableReportModal: React.FC<Props> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 w-full max-w-4xl max-h-[95vh] rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden print-container">
+    <div className="fixed inset-0 z-50 bg-[#031712]/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+      <div className="bg-white dark:bg-[#072019] w-full max-w-4xl max-h-[95vh] rounded-[30px] shadow-2xl border border-[#d6eee4] dark:border-[#123d31] flex flex-col overflow-hidden print-container">
         {/* Controls (hidden when printing) */}
-        <div className="no-print flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900">
+        <div className="no-print fintech-dark-header text-white flex flex-wrap items-center justify-between gap-3 px-5 py-4">
           <div className="flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-teal-600" />
-            <h2 className="font-bold text-base text-slate-900 dark:text-white">
-              {t(lang, 'reportPreview')}
-            </h2>
+            <Calendar className="w-5 h-5 text-[#2ee89e]" />
+            <h2 className="font-extrabold text-base">{t(lang, 'reportPreview')}</h2>
           </div>
 
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => window.print()}
-              className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm"
+              className="px-4 py-2 rounded-full bg-[#2ee89e] hover:bg-[#22d68d] text-[#03261d] text-xs font-extrabold flex items-center gap-1.5 shadow-sm"
             >
               <Printer className="w-4 h-4" />
               {t(lang, 'printNow')}
@@ -105,25 +131,25 @@ export const PrintableReportModal: React.FC<Props> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-xl text-slate-500 hover:bg-slate-200/70 dark:hover:bg-slate-800"
+              className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
         </div>
 
-        {/* Scope & Date Pickers (hidden when printing) */}
-        <div className="no-print px-5 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-3">
-          <div className="inline-grid grid-cols-3 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+        {/* Scope, Date, Wallet & Category Filters (hidden when printing) */}
+        <div className="no-print px-5 py-3 border-b border-[#d6eee4] dark:border-[#123d31] bg-[#eef9f4] dark:bg-[#0b2b22] flex flex-wrap items-center gap-2.5">
+          <div className="inline-grid grid-cols-3 p-1 rounded-full bg-white dark:bg-[#072019] border border-[#d6eee4] dark:border-[#154537]">
             {(['daily', 'monthly', 'yearly'] as ReportScope[]).map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => setScope(s)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition ${
                   scope === s
-                    ? 'bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300'
+                    ? 'bg-[#063b2d] text-[#2ee89e]'
+                    : 'text-slate-600 dark:text-emerald-100/70'
                 }`}
               >
                 {t(lang, s)}
@@ -137,7 +163,7 @@ export const PrintableReportModal: React.FC<Props> = ({
               dir="ltr"
               value={selectedDay}
               onChange={(e) => setSelectedDay(e.target.value)}
-              className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+              className="px-3 py-1.5 rounded-full bg-white dark:bg-[#072019] border border-[#d6eee4] dark:border-[#154537] text-xs font-bold"
             />
           )}
           {scope === 'monthly' && (
@@ -146,7 +172,7 @@ export const PrintableReportModal: React.FC<Props> = ({
               dir="ltr"
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
-              className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+              className="px-3 py-1.5 rounded-full bg-white dark:bg-[#072019] border border-[#d6eee4] dark:border-[#154537] text-xs font-bold"
             />
           )}
           {scope === 'yearly' && (
@@ -157,16 +183,42 @@ export const PrintableReportModal: React.FC<Props> = ({
               max={2099}
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value)}
-              className="w-28 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+              className="w-24 px-3 py-1.5 rounded-full bg-white dark:bg-[#072019] border border-[#d6eee4] dark:border-[#154537] text-xs font-bold"
             />
           )}
+
+          <select
+            value={walletFilter}
+            onChange={(e) => setWalletFilter(e.target.value)}
+            className="px-3 py-1.5 rounded-full bg-white dark:bg-[#072019] border border-[#d6eee4] dark:border-[#154537] text-xs font-bold"
+          >
+            <option value="all">{t(lang, 'wallets')}: {t(lang, 'all')}</option>
+            {wallets.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name[lang] || w.name.ckb}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="px-3 py-1.5 rounded-full bg-white dark:bg-[#072019] border border-[#d6eee4] dark:border-[#154537] text-xs font-bold"
+          >
+            <option value="all">{t(lang, 'category')}: {t(lang, 'all')}</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name[lang] || c.name.ckb}
+              </option>
+            ))}
+          </select>
         </div>
 
         {/* Printable Document Body */}
         <div className="overflow-y-auto p-6 sm:p-8 space-y-6 text-slate-900 bg-white">
-          <div className="flex items-start justify-between border-b-2 border-teal-600 pb-4">
+          <div className="flex items-start justify-between border-b-2 border-[#063b2d] pb-4">
             <div>
-              <h1 className="text-2xl font-extrabold text-teal-800">{t(lang, 'appName')}</h1>
+              <h1 className="text-2xl font-extrabold text-[#063b2d]">{t(lang, 'appName')}</h1>
               <p className="text-sm font-bold text-slate-700 mt-1">{titleLabel}</p>
             </div>
             <div className="text-end text-xs text-slate-500">
@@ -180,26 +232,53 @@ export const PrintableReportModal: React.FC<Props> = ({
           {/* Summary KPIs */}
           <div className="grid grid-cols-3 gap-4">
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-              <div className="text-xs font-bold text-emerald-700">{t(lang, 'totalIncome')}</div>
-              <div dir="ltr" className="text-lg font-extrabold text-emerald-800 tabular-nums mt-1 text-start">
+              <div className="text-xs font-bold text-emerald-800">{t(lang, 'totalIncome')}</div>
+              <div dir="ltr" className="text-lg font-extrabold text-emerald-900 tabular-nums mt-1 text-start">
                 {formatMoney(totalIncome, currency, exchangeRate, lang)}
               </div>
             </div>
             <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4">
-              <div className="text-xs font-bold text-rose-700">{t(lang, 'totalExpense')}</div>
-              <div dir="ltr" className="text-lg font-extrabold text-rose-800 tabular-nums mt-1 text-start">
+              <div className="text-xs font-bold text-rose-800">{t(lang, 'totalExpense')}</div>
+              <div dir="ltr" className="text-lg font-extrabold text-rose-900 tabular-nums mt-1 text-start">
                 {formatMoney(totalExpense, currency, exchangeRate, lang)}
               </div>
             </div>
-            <div className="rounded-2xl border border-teal-200 bg-teal-50 p-4">
-              <div className="text-xs font-bold text-teal-700">{t(lang, 'netResult')}</div>
-              <div dir="ltr" className="text-lg font-extrabold text-teal-900 tabular-nums mt-1 text-start">
+            <div className="rounded-2xl border border-teal-200 bg-[#eef9f4] p-4">
+              <div className="text-xs font-bold text-[#063b2d]">{t(lang, 'netResult')}</div>
+              <div dir="ltr" className="text-lg font-extrabold text-[#042a20] tabular-nums mt-1 text-start">
                 {formatMoney(net, currency, exchangeRate, lang)}
               </div>
             </div>
           </div>
 
-          {/* Table */}
+          {/* Category Summary Breakdown */}
+          {categorySummary.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="text-xs font-extrabold text-[#063b2d] uppercase tracking-wide">
+                {t(lang, 'categorySummary')}
+              </h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {categorySummary.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between text-xs"
+                  >
+                    <span className="font-bold truncate">{item.label}</span>
+                    <span
+                      dir="ltr"
+                      className={`font-extrabold tabular-nums ${
+                        item.type === 'income' ? 'text-emerald-700' : 'text-rose-700'
+                      }`}
+                    >
+                      {formatMoney(item.amount, currency, exchangeRate, lang)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Transactions Table */}
           {filtered.length === 0 ? (
             <div className="text-center py-10 text-sm text-slate-400 border border-dashed border-slate-200 rounded-2xl">
               {t(lang, 'noTransactions')}
@@ -207,7 +286,7 @@ export const PrintableReportModal: React.FC<Props> = ({
           ) : (
             <table className="w-full text-xs border-collapse">
               <thead>
-                <tr className="bg-slate-100 text-slate-700">
+                <tr className="bg-[#eef9f4] text-[#052920]">
                   <th className="p-2.5 text-start border border-slate-200">#</th>
                   <th className="p-2.5 text-start border border-slate-200">{t(lang, 'date')}</th>
                   <th className="p-2.5 text-start border border-slate-200">{t(lang, 'type')}</th>

@@ -27,7 +27,7 @@ export const DonutChart: React.FC<Props> = ({
   centerLabel,
 }) => {
   const [activeId, setActiveId] = useState<string | null>(null);
-  const size = 220;
+  const size = 224;
   const strokeWidth = 30;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -44,7 +44,7 @@ export const DonutChart: React.FC<Props> = ({
           r={radius}
           fill="transparent"
           stroke="currentColor"
-          className="text-slate-100 dark:text-slate-800"
+          className="text-[#dff4eb] dark:text-[#0e2f26]"
           strokeWidth={strokeWidth}
         />
         {total > 0 &&
@@ -77,14 +77,14 @@ export const DonutChart: React.FC<Props> = ({
       </svg>
 
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 pointer-events-none">
-        <span className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate max-w-[130px]">
+        <span className="text-xs font-bold text-slate-500 dark:text-emerald-200/70 truncate max-w-[130px]">
           {activeSlice ? activeSlice.label : centerLabel}
         </span>
-        <span className="text-base font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">
+        <span dir="ltr" className="text-base font-extrabold text-[#052920] dark:text-white tabular-nums mt-0.5">
           {formatMoney(activeSlice ? activeSlice.value : total, currency, exchangeRate, lang)}
         </span>
         {activeSlice && total > 0 && (
-          <span className="text-xs font-semibold text-teal-600 dark:text-teal-400 tabular-nums mt-0.5">
+          <span className="px-2 py-0.5 rounded-full bg-[#042a20] text-[#2ee89e] text-[10px] font-extrabold tabular-nums mt-1">
             {Math.round((activeSlice.value / total) * 100)}%
           </span>
         )}

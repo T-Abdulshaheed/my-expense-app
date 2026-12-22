@@ -171,3 +171,46 @@ export function exportTransactionsToCsv(
   a.click();
   URL.revokeObjectURL(url);
 }
+
+
+export async function hashPin(pin: string): Promise<string> {
+  const input = `my-expense-pin-v5:${pin}`;
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const data = new TextEncoder().encode(input);
+    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  // Fallback deterministic hash for non-HTTPS local preview
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `fb-${(h >>> 0).toString(16)}`;
+}
+
+export function resolveCloudSyncData<T extends { updatedAt?: string; transactions?: unknown[]; debts?: unknown[] }>(
+  localData: T,
+  cloudData: T | null
+): { winner: 'cloud' | 'local'; data: T } {
+  if (!cloudData) return { winner: 'local', data: localData };
+  const localHasRecords =
+    (localData.transactions?.length || 0) > 0 || (localData.debts?.length || 0) > 0;
+  const cloudHasRecords =
+    (cloudData.transactions?.length || 0) > 0 || (cloudData.debts?.length || 0) > 0;
+
+  if (cloudHasRecords && !localHasRecords) {
+    return { winner: 'cloud', data: cloudData };
+  }
+  if (localHasRecords && !cloudHasRecords) {
+    return { winner: 'local', data: localData };
+  }
+
+  const localTime = Date.parse(localData.updatedAt || '') || 0;
+  const cloudTime = Date.parse(cloudData.updatedAt || '') || 0;
+  if (cloudTime >= localTime) {
+    return { winner: 'cloud', data: cloudData };
+  }
+  return { winner: 'local', data: localData };
+}

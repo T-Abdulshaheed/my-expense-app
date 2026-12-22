@@ -11,6 +11,7 @@
   "theme_color": "#063b2d",
   "dir": "rtl",
   "lang": "ckb",
+  "categories": ["finance", "productivity", "utilities"],
   "icons": [
     {
       "src": "/icon-192.png",
@@ -23,6 +24,14 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "تۆمارکردنی نوێ",
+      "short_name": "تۆمارکردن",
+      "url": "/?action=new",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
     }
   ]
 }
