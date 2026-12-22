@@ -80,8 +80,8 @@ import {
 } from './services/googleDrive';
 import { CategoryIcon } from './components/CategoryIcon';
 import { PinLockScreen } from './components/PinLockScreen';
-const DonutChart = lazy(() => import('./components/DonutChart').then((m) => ({ default: m.DonutChart })));
-const BarChart = lazy(() => import('./components/BarChart').then((m) => ({ default: m.BarChart })));
+import { DonutChart } from './components/DonutChart';
+import { BarChart } from './components/BarChart';
 const TransactionModal = lazy(() => import('./components/TransactionModal').then((m) => ({ default: m.TransactionModal })));
 const AuthModal = lazy(() => import('./components/AuthModal').then((m) => ({ default: m.AuthModal })));
 const PrintableReportModal = lazy(() => import('./components/PrintableReportModal').then((m) => ({ default: m.PrintableReportModal })));
